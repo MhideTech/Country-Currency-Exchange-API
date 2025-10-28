@@ -27,7 +27,7 @@ Before running this project, make sure you have the following installed:
 1. Clone the repository or navigate to the project directory:
 
 ```bash
-cd country-trivia
+cd Country-Currency-Exchange-API
 ```
 
 2. Install dependencies:
