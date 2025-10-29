@@ -7,6 +7,7 @@ const pool = mysql.createPool({
   password: process.env.DB_PASSWORD || "",
   database: process.env.DB_NAME || "countries_db",
   port: process.env.DB_PORT || 3306,
+  connectTimeout: 30000, // 30 seconds
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
@@ -25,7 +26,7 @@ async function initializeDatabase() {
 
     console.log("Database initialized successfully");
   } catch (error) {
-    console.error("Database initialization error:", error.message);
+    console.error("Database initialization error:", error);
     throw error;
   }
 }
@@ -72,7 +73,7 @@ async function createTables() {
       );
     }
   } catch (error) {
-    console.error("Error creating tables:", error.message);
+    console.error("Error creating tables:", error);
     throw error;
   }
 }
