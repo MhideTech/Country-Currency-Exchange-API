@@ -1,6 +1,6 @@
 require("dotenv").config();
 const express = require("express");
-const { initializeDatabase } = require("./config/database");
+const { initializeDatabase, pool } = require("./config/database");
 const { errorHandler, notFoundHandler } = require("./middleware/errorHandler");
 const countryRoutes = require("./routes/countryRoutes");
 const statusRoutes = require("./routes/statusRoutes");
@@ -8,11 +8,14 @@ const statusRoutes = require("./routes/statusRoutes");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Flag to track DB readiness
+let dbReady = false;
+
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// CORS headers (optional, but useful for API)
+// CORS headers
 app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", "*");
   res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
@@ -23,7 +26,12 @@ app.use((req, res, next) => {
   next();
 });
 
-// Health check endpoint
+// Health check endpoint (always responds quickly)
+app.get("/health", (req, res) => {
+  res.json({ status: "ok", dbReady });
+});
+
+// Base route
 app.get("/", (req, res) => {
   res.json({
     message: "Country Trivia API",
@@ -41,34 +49,45 @@ app.get("/", (req, res) => {
 
 // Routes
 app.use("/countries", countryRoutes);
-app.use("/status", statusRoutes);
+
+// Status route handles DB readiness
+app.use(
+  "/status",
+  (req, res, next) => {
+    if (!dbReady) {
+      return res.status(503).json({
+        status: "error",
+        message: "Database not ready. Try again shortly.",
+      });
+    }
+    next();
+  },
+  statusRoutes
+);
 
 // 404 handler
 app.use(notFoundHandler);
 
-// Error handler (must be last)
+// Error handler
 app.use(errorHandler);
 
-// Initialize database and start server
-async function startServer() {
-  try {
-    // Start server immediately
-    app.listen(PORT, () => {
-      console.log(`Server is running on port ${PORT}`);
-      console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
-      console.log(`API URL: http://localhost:${PORT}`);
-    });
+// Start server immediately
+app.listen(PORT, () => {
+  console.log("Server is running on port", PORT);
+  console.log("Environment:", process.env.NODE_ENV || "development");
+  console.log("API URL:", `http://localhost:${PORT}`);
+  console.log("Starting database initialization in background...");
+});
 
-    // Initialize database in the background
-    initializeDatabase()
-      .then(() => console.log("Database initialized successfully"))
-      .catch((err) => console.error("Database initialization error:", err));
-  } catch (error) {
-    console.error("Failed to start server:", error);
-    process.exit(1);
-  }
-}
-
+// Initialize database in background
+initializeDatabase()
+  .then(() => {
+    dbReady = true;
+    console.log("Database initialized successfully");
+  })
+  .catch((err) => {
+    console.error("Database initialization error:", err);
+  });
 
 // Handle uncaught exceptions
 process.on("uncaughtException", (error) => {
@@ -81,8 +100,5 @@ process.on("unhandledRejection", (reason, promise) => {
   console.error("Unhandled Rejection at:", promise, "reason:", reason);
   process.exit(1);
 });
-
-// Start the server
-startServer();
 
 module.exports = app;
