@@ -52,21 +52,23 @@ app.use(errorHandler);
 // Initialize database and start server
 async function startServer() {
   try {
-    // Initialize database
-    await initializeDatabase();
-    console.log("Database initialized successfully");
-
-    // Start server
+    // Start server immediately
     app.listen(PORT, () => {
       console.log(`Server is running on port ${PORT}`);
       console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
       console.log(`API URL: http://localhost:${PORT}`);
     });
+
+    // Initialize database in the background
+    initializeDatabase()
+      .then(() => console.log("Database initialized successfully"))
+      .catch((err) => console.error("Database initialization error:", err));
   } catch (error) {
     console.error("Failed to start server:", error);
     process.exit(1);
   }
 }
+
 
 // Handle uncaught exceptions
 process.on("uncaughtException", (error) => {

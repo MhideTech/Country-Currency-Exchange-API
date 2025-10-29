@@ -1,5 +1,10 @@
 const mysql = require("mysql2/promise");
 require("dotenv").config();
+console.log("Using DB config:", {
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT,
+  user: process.env.DB_USER,
+});
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST || "localhost",
